@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alemany A1.2 — Web completa (80 + Mesos/Dies) [CORREGIT]</title>
+  <style>
+    :root{ --brand:#0a7cff; --ok:#1aa772; --bad:#e23b3b; --bg:#f7f7fb; --card:#fff; }
+    html,body{margin:0;padding:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#222}
+    .wrap{max-width:1024px;margin:0 auto;padding:18px}
+    h1{margin:0 0 6px}
+    .subtitle{margin:0 0 16px;color:#4a5872}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+    .tab-btn{background:#fff;border:1px solid #d7deea;border-radius:12px;padding:9px 12px;cursor:pointer}
+    .tab-btn.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .pill{display:inline-block;background:#eef5ff;border:1px solid #cfe0ff;color:#16437e;border-radius:999px;padding:2px 8px;font-size:.85em;margin-left:6px}
+    .card{background:var(--card);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.06);padding:16px 14px;margin-bottom:16px}
+    .q{padding:10px;border-left:4px solid transparent;border-radius:8px;margin:10px 0}
+    .q.correct{border-left-color:var(--ok);background:#f2fff8}
+    .q.incorrect{border-left-color:var(--bad);background:#fff5f6}
+    .q-title{margin:0 0 8px;font-weight:600}
+    label{display:block;margin:4px 0;padding:6px 8px;border-radius:6px}
+    label.correct{background:#e9fbf1}
+    label.incorrect{background:#fde8ea}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+    button{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+    button.secondary{background:#e9eef7;color:#19314b}
+    .score{font-weight:700;color:#0a3d62;margin-left:auto}
+    .per-question{font-size:.95em;color:#333;margin-top:6px}
+    .hidden{display:none}
+    .section-note{color:#5a6b88;margin:0 0 4px}
+
+    /* Drag & Drop lists */
+    .set{margin:10px 0 14px}
+    .sortable{list-style:none;padding:0;margin:0;background:#f6f9ff;border:1px dashed #b5c7f3;border-radius:10px}
+    .sortable li{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:6px;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+    .handle{width:22px;height:22px;border-radius:6px;background:#e9eef7;border:1px solid #d2dcef;display:flex;align-items:center;justify-content:center;font-size:14px;color:#355}
+    .sortable li.dragging{opacity:.7}
+    .ex-title{font-weight:600;margin:8px 0 6px}
+    .ex-fb{font-size:.95em;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Alemany A1.2 — 5 apartats (80 + Mesos/Dies) · CORREGIT</h1>
+    <p class="subtitle">Mode local (iPad, sense Internet). Marca les respostes i prem <strong>“Corregir apartat”</strong>. Veus <strong>encerts/errors</strong> i la <strong>puntuació</strong> per apartat. Pots <strong>reiniciar</strong> cada secció.</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="animals">1) ANIMALS <span class="pill" id="badge-animals">0/20</span></button>
+      <button class="tab-btn" data-tab="conj">2) CONJUGACIONS (Present) <span class="pill" id="badge-conj">0/20</span></button>
+      <button class="tab-btn" data-tab="posesius">3) DEIN/DEINE · KEIN/KEINE <span class="pill" id="badge-posesius">0/20</span></button>
+      <button class="tab-btn" data-tab="akku">4) AKKUSATIV <span class="pill" id="badge-akku">0/20</span></button>
+      <button class="tab-btn" data-tab="mesos">5) MESOS & DIES (Test + Drag & Drop) <span class="pill" id="badge-mesos">0/20</span></button>
+    </div>
+
+    <div id="sections"></div>
+  </div>
+
+<script>
+// ====================== DATASETS (80 preguntes fora de mesos) ======================
+const data = {
+  animals: [
+    {q:'Tria l\'article correcte per a «Hund».',options:['der','die','das'],a:'der',exp:'«Hund» és masculí: der Hund.'},
+    {q:'Tria l\'article correcte per a «Katze».',options:['der','die','das'],a:'die',exp:'«Katze» és femení: die Katze.'},
+    {q:'Tria l\'article correcte per a «Pferd».',options:['der','die','das'],a:'das',exp:'«Pferd» és neutre: das Pferd.'},
+    {q:'Quin animal és «die Maus»?',options:['ratolí','gos','ocell'],a:'ratolí',exp:'die Maus = el ratolí.'},
+    {q:'Què significa «der Vogel»?',options:['peix','ocell','conill'],a:'ocell',exp:'der Vogel = l\'ocell.'},
+    {q:'Article correcte per a «Fisch».',options:['der','die','das'],a:'der',exp:'der Fisch.'},
+    {q:'Article correcte per a «Ente».',options:['der','die','das'],a:'die',exp:'die Ente.'},
+    {q:'Article correcte per a «Schaf».',options:['der','die','das'],a:'das',exp:'das Schaf.'},
+    {q:'Article correcte per a «Kuh».',options:['der','die','das'],a:'die',exp:'die Kuh.'},
+    {q:'Article correcte per a «Schwein».',options:['der','die','das'],a:'das',exp:'das Schwein.'},
+    {q:'Quin animal és «der Hase»?',options:['conill','ós','guineu'],a:'conill',exp:'der Hase = el conill.'},
+    {q:'Quin animal és «der Bär»?',options:['gat','ós','tigre'],a:'ós',exp:'der Bär = l\'ós.'},
+    {q:'Quin animal és «der Löwe»?',options:['lleó','gos','peix'],a:'lleó',exp:'der Löwe = el lleó.'},
+    {q:'Quin animal és «der Fuchs»?',options:['guineu','gall','porc'],a:'guineu',exp:'der Fuchs = la guineu.'},
+    {q:'Article correcte per a «Gans».',options:['der','die','das'],a:'die',exp:'die Gans.'},
+    {q:'Article correcte per a «Tiger».',options:['der','die','das'],a:'der',exp:'der Tiger.'},
+    {q:'Article correcte per a «Huhn».',options:['der','die','das'],a:'das',exp:'das Huhn.'},
+    {q:'Quin animal és «die Ziege»?',options:['cabra','ovella','gallina'],a:'cabra',exp:'die Ziege = la cabra.'},
+    {q:'Quin animal és «der Affe»?',options:['mona','ànec','vaca'],a:'mona',exp:'der Affe = la mona.'},
+    {q:'Quin animal és «die Spinne»?',options:['aranya','peix','cavall'],a:'aranya',exp:'die Spinne = l\'aranya.'}
+  ],
+  conj: [
+    {q:'Ich ___ Arzt. (sein)',options:['bin','bist','ist'],a:'bin',exp:'Ich bin.'},
+    {q:'Du ___ müde. (sein)',options:['bist','bin','seid'],a:'bist',exp:'Du bist.'},
+    {q:'Er ___ aus Deutschland. (kommen)',options:['kommt','kommen','komme'],a:'kommt',exp:'Er kommt.'},
+    {q:'Wir ___ in Barcelona. (wohnen)',options:['wohnen','wohnt','wohnst'],a:'wohnen',exp:'Wir wohnen.'},
+    {q:'Ihr ___ Lehrer. (sein)',options:['seid','sind','bist'],a:'seid',exp:'Ihr seid.'},
+    {q:'Sie (ells) ___ viel Zeit. (haben)',options:['haben','hat','hast'],a:'haben',exp:'Sie haben.'},
+    {q:'Ich ___ Kaffee. (trinken)',options:['trinke','trinkt','trinkst'],a:'trinke',exp:'Ich trinke.'},
+    {q:'Du ___ gut Deutsch. (sprechen)',options:['sprichst','spricht','spreche'],a:'sprichst',exp:'Du sprichst.'},
+    {q:'Er ___ in einer Schule. (arbeiten)',options:['arbeitet','arbeitest','arbeite'],a:'arbeitet',exp:'Er arbeitet.'},
+    {q:'Wir ___ heute viel. (lernen)',options:['lernen','lernt','lernst'],a:'lernen',exp:'Wir lernen.'},
+    {q:'Wie ___ du? (heißen)',options:['heißt','heiß','heiße'],a:'heißt',exp:'Wie heißt du?'},
+    {q:'Ich ___ Oriol. (heißen)',options:['heiße','heißt','heiß'],a:'heiße',exp:'Ich heiße …'},
+    {q:'Du ___ aus Spanien. (kommen)',options:['kommst','kommt','komme'],a:'kommst',exp:'Du kommst.'},
+    {q:'Er ___ einen Film. (sehen)',options:['sieht','siehst','sehen'],a:'sieht',exp:'Er sieht.'},
+    {q:'Wir ___ nach Hause. (gehen)',options:['gehen','geht','gehst'],a:'gehen',exp:'Wir gehen.'},
+    {q:'Ihr ___ ein Auto. (haben)',options:['habt','hat','haben'],a:'habt',exp:'Ihr habt.'},
+    {q:'Ich ___ ein Buch. (lesen)',options:['lese','liest','lesen'],a:'lese',exp:'Ich lese.'},
+    {q:'Du ___ gern Fahrrad. (fahren)',options:['fährst','fahrst','fährt'],a:'fährst',exp:'Du fährst.'},
+    {q:'Sie (ella) ___ müde. (sein)',options:['ist','bist','sind'],a:'ist',exp:'Sie ist.'},
+    {q:'Wir ___ Freunde. (sein)',options:['sind','seid','ist'],a:'sind',exp:'Wir sind.'}
+  ],
+  posesius: [
+    {q:'___ Vater (el teu pare)',options:['dein','deine'],a:'dein',exp:'Vater (masc.): dein Vater.'},
+    {q:'___ Mutter (la teva mare)',options:['dein','deine'],a:'deine',exp:'Mutter (fem.): deine Mutter.'},
+    {q:'Ich habe ___ Auto. (cap)',options:['kein','keine'],a:'kein',exp:'Auto (neutre): kein Auto.'},
+    {q:'Ich habe ___ Tasche. (cap)',options:['kein','keine'],a:'keine',exp:'Tasche (fem.): keine Tasche.'},
+    {q:'Ist das ___ Buch? (teu)',options:['dein','deine'],a:'dein',exp:'Buch (neutre): dein Buch.'},
+    {q:'Das ist ___ Lampe. (teva)',options:['dein','deine'],a:'deine',exp:'Lampe (fem.): deine Lampe.'},
+    {q:'Wir haben ___ Kinder. (cap)',options:['kein','keine'],a:'keine',exp:'Plural: keine Kinder.'},
+    {q:'Er hat ___ Wohnung. (cap)',options:['kein','keine'],a:'keine',exp:'Wohnung (fem.): keine Wohnung.'},
+    {q:'Ist das ___ Hund? (teu)',options:['dein','deine'],a:'dein',exp:'Hund (masc.): dein Hund.'},
+    {q:'Ist das ___ Katze? (teva)',options:['dein','deine'],a:'deine',exp:'Katze (fem.): deine Katze.'},
+    {q:'Ich habe ___ Problem. (cap)',options:['kein','keine'],a:'kein',exp:'Problem (neutre): kein Problem.'},
+    {q:'Ich habe ___ Uhr. (cap)',options:['kein','keine'],a:'keine',exp:'Uhr (fem.): keine Uhr.'},
+    {q:'Das ist nicht ___ Haus, oi? (teu)',options:['dein','deine'],a:'dein',exp:'Haus (neutre): dein Haus.'},
+    {q:'Sind das ___ Schuhe? (teus)',options:['dein','deine'],a:'deine',exp:'Plural: deine Schuhe.'},
+    {q:'Das ist ___ Zimmer. (no / cap)',options:['kein','keine'],a:'kein',exp:'Zimmer (neutre): kein Zimmer.'},
+    {q:'Das ist ___ Idee. (no / cap)',options:['kein','keine'],a:'keine',exp:'Idee (fem.): keine Idee.'},
+    {q:'Ist das ___ Foto? (teu)',options:['dein','deine'],a:'dein',exp:'Foto (neutre): dein Foto.'},
+    {q:'Ist das ___ Tasche? (teva)',options:['dein','deine'],a:'deine',exp:'Tasche (fem.): deine Tasche.'},
+    {q:'Wir haben ___ Zeit. (cap)',options:['kein','keine'],a:'keine',exp:'Zeit (fem.): keine Zeit.'},
+    {q:'Ich habe ___ Geld. (cap)',options:['kein','keine'],a:'kein',exp:'Geld (neutre): kein Geld.'}
+  ],
+  akku: [
+    {q:'Ich kaufe ___ Apfel.',options:['einen','den','die'],a:'einen',exp:'Akkusativ masc. indef.: einen Apfel.'},
+    {q:'Er hat ___ Tisch.',options:['einen','eine','ein'],a:'einen',exp:'Akkusativ masc.: einen Tisch.'},
+    {q:'Wir sehen ___ Film.',options:['den','der','die'],a:'den',exp:'Akkusativ masc. definit: den Film.'},
+    {q:'Ich habe ___ Hund.',options:['einen','ein','eine'],a:'einen',exp:'Akkusativ masc.: einen Hund.'},
+    {q:'Sie trinkt ___ Wasser.',options:['das','den','einen'],a:'das',exp:'Neutre no canvia: das Wasser.'},
+    {q:'Ich lese ___ Zeitung.',options:['die','den','das'],a:'die',exp:'Femení no canvia: die Zeitung.'},
+    {q:'Wir brauchen ___ Stuhl.',options:['einen','eine','ein'],a:'einen',exp:'Akkusativ masc.: einen Stuhl.'},
+    {q:'Ich nehme ___ Kaffee.',options:['einen','eine','ein'],a:'einen',exp:'Akkusativ masc.: einen Kaffee.'},
+    {q:'Er besucht ___ Freundin.',options:['die','der','den'],a:'die',exp:'Femení: die Freundin.'},
+    {q:'Ich suche ___ Schlüssel.',options:['den','der','das'],a:'den',exp:'Akkusativ masc.: den Schlüssel.'},
+    {q:'Wir kaufen ___ Brot.',options:['das','den','die'],a:'das',exp:'Neutre: das Brot.'},
+    {q:'Ich habe ___ Computer.',options:['einen','ein','eine'],a:'einen',exp:'Akkusativ masc.: einen Computer.'},
+    {q:'Sie hat ___ Kind.',options:['ein','einen','eine'],a:'ein',exp:'Neutre: ein Kind.'},
+    {q:'Er sieht ___ Lehrer.',options:['den','der','die'],a:'den',exp:'Akkusativ masc.: den Lehrer.'},
+    {q:'Ich brauche ___ Lampe.',options:['eine','einen','ein'],a:'eine',exp:'Femení: eine Lampe.'},
+    {q:'Wir haben ___ Bücher.',options:['die','den','das'],a:'die',exp:'Plural definit: die Bücher.'},
+    {q:'Ich kaufe ___ Salat.',options:['den','der','die'],a:'den',exp:'Akkusativ masc.: den Salat.'},
+    {q:'Ich nehme ___ Tee.',options:['einen','eine','ein'],a:'einen',exp:'Akkusativ masc.: einen Tee.'},
+    {q:'Sie hat ___ Haus.',options:['ein','einen','eine'],a:'ein',exp:'Neutre: ein Haus.'},
+    {q:'Er kauft ___ Blumen.',options:['die','den','das'],a:'die',exp:'Plural definit: die Blumen.'}
+  ]
+};
+
+// ====================== MESOS & DIES — Secció especial (20 preguntes) ======================
+// 10 test (opcions), 5 ordenar dies (B2), 5 ordenar mesos (B2)
+const mesesDias = {
+  // 10 preguntes tipus test (barreja traducció i ortografia correcta) — SENSE pistes «/ DE: …» a l'enunciat
+  test: [
+    {q:'Com es tradueix al alemany «gener»?',options:['Januar','Ganuar','Jannuar','März'],a:'Januar',exp:'gener → Januar'},
+    {q:'Com es tradueix «maig» al alemany?',options:['Mai','Mei','Mhay','März'],a:'Mai',exp:'maig → Mai'},
+    {q:'Quina és l\'escriptura correcta?',options:['März','Merz','Märtz','Marz'],a:'März',exp:'març → März'},
+    {q:'«Juli» en castellà és…',options:['julio','junio','enero'],a:'julio',exp:'Juli → julio'},
+    {q:'«Donnerstag» significa…',options:['dijous','dimarts','diumenge'],a:'dijous',exp:'Donnerstag → dijous'},
+    {q:'Com es tradueix «dissabte» al alemany?',options:['Samstag','Samsag','Samnstag'],a:'Samstag',exp:'dissabte → Samstag'},
+    {q:'Tria l\'opció correcta (mes):',options:['Februar','Febraur','Feberuar'],a:'Februar',exp:'febrer → Februar'},
+    {q:'«Mittwoch» en castellà és…',options:['miércoles','viernes','sábado'],a:'miércoles',exp:'Mittwoch → miércoles'},
+    {q:'Quina és l\'escriptura correcta?',options:['Dezember','Dezemmber','Dezemberr'],a:'Dezember',exp:'desembre → Dezember'},
+    {q:'Com es tradueix «domingo» al alemany?',options:['Sonntag','Sonnntag','Sonnntag'],a:'Sonntag',exp:'domingo → Sonntag'}
+  ],
+  // 5 seqüències per ordenar — dies (4 elements cadascuna)
+  ordenarDies: [
+    ['Dienstag','Montag','Mittwoch','Donnerstag'],
+    ['Freitag','Donnerstag','Mittwoch','Samstag'],
+    ['Sonntag','Freitag','Samstag','Montag'],
+    ['Mittwoch','Dienstag','Donnerstag','Freitag'],
+    ['Montag','Sonntag','Dienstag','Mittwoch']
+  ],
+  // 5 seqüències per ordenar — mesos (4 elements)
+  ordenarMesos: [
+    ['April','Februar','Januar','März'],
+    ['Juli','Mai','Juni','August'],
+    ['September','Oktober','November','Dezember'],
+    ['März','Januar','Mai','Februar'],
+    ['Oktober','August','September','Juli']
+  ]
+};
+
+// ====================== RENDER SECCIONS (RADIO) ======================
+const sectionsRoot = document.getElementById('sections');
+const tabButtons = document.querySelectorAll('.tab-btn');
+const badges = {
+  animals: document.getElementById('badge-animals'),
+  conj: document.getElementById('badge-conj'),
+  posesius: document.getElementById('badge-posesius'),
+  akku: document.getElementById('badge-akku'),
+  mesos: document.getElementById('badge-mesos')
+};
+
+function renderRadioSection(key,title){
+  const card = document.createElement('section');
+  card.id = 'sec-'+key;
+  card.className = 'card';
+  card.style.display = key==='animals' ? 'block' : 'none';
+
+  card.innerHTML = `
+    <h2 style="margin:6px 0 8px">${title}</h2>
+    <p class="section-note">Respon les 20 preguntes i prem <strong>Corregir apartat</strong>.</p>
+    <div id="list-${key}"></div>
+    <div class="actions">
+      <button onclick="checkRadio('${key}')">Corregir apartat</button>
+      <button class="secondary" onclick="resetRadio('${key}')">Reiniciar apartat</button>
+      <div class="score" id="score-${key}">Encerts: 0/20</div>
+    </div>`;
+
+  sectionsRoot.appendChild(card);
+
+  const list = card.querySelector('#list-'+key);
+  data[key].forEach((item,i)=>{
+    const qWrap = document.createElement('div');
+    qWrap.className = 'q';
+    qWrap.id = `${key}-q-${i}`;
+    const opts = item.options.map((opt,idx)=>{
+      const name = `${key}_${i}`; const id = `${name}_${idx}`;
+      return `<label for="${id}"><input type="radio" id="${id}" name="${name}" value="${opt}"> ${opt}</label>`;
+    }).join('');
+    qWrap.innerHTML = `<div class="q-title"><strong>${i+1}.</strong> ${item.q}</div>${opts}<div class="per-question hidden" id="fb-${key}-${i}"></div>`;
+    list.appendChild(qWrap);
+  });
+}
+
+['animals','conj','posesius','akku'].forEach(k=>{
+  const titles = {
+    animals:'1) ANIMALS — reconeixement + article',
+    conj:'2) CONJUGACIONS — present (A1)',
+    posesius:'3) DEIN/DEINE · KEIN/KEINE',
+    akku:'4) AKKUSATIV — 20 preguntes'
+  };
+  renderRadioSection(k,titles[k]);
+});
+
+function checkRadio(key){
+  let score=0; const arr = data[key];
+  arr.forEach((item,i)=>{
+    const qEl = document.getElementById(`${key}-q-${i}`);
+    const fb = document.getElementById(`fb-${key}-${i}`);
+    const inputs = document.querySelectorAll(`input[name='${key}_${i}']`);
+    let user=null, label=null;
+    inputs.forEach(inp=>{ if(inp.checked){user=inp.value; label=inp.parentElement;} inp.parentElement.classList.remove('correct','incorrect'); });
+    qEl.classList.remove('correct','incorrect');
+    if(user===item.a){ score++; qEl.classList.add('correct'); if(label) label.classList.add('correct'); fb.textContent='✔ Correcte'; fb.classList.remove('hidden'); }
+    else { qEl.classList.add('incorrect'); if(label) label.classList.add('incorrect'); fb.innerHTML=`✘ Incorrecte. Resposta: <strong>${item.a}</strong>. <span style=\"color:#555\">${item.exp||''}</span>`; fb.classList.remove('hidden'); }
+  });
+  document.getElementById(`score-${key}`).textContent = `Encerts: ${score}/20`;
+  if(badges[key]) badges[key].textContent = `${score}/20`;
+}
+
+function resetRadio(key){
+  const arr = data[key];
+  arr.forEach((item,i)=>{
+    const inputs = document.querySelectorAll(`input[name='${key}_${i}']`);
+    inputs.forEach(inp=>{ inp.checked=false; inp.parentElement.classList.remove('correct','incorrect'); });
+    const qEl = document.getElementById(`${key}-q-${i}`); qEl.classList.remove('correct','incorrect');
+    const fb = document.getElementById(`fb-${key}-${i}`); fb.classList.add('hidden'); fb.textContent=''; fb.innerHTML='';
+  });
+  document.getElementById(`score-${key}`).textContent = 'Encerts: 0/20';
+  if(badges[key]) badges[key].textContent = '0/20';
+}
+
+// ====================== MESOS & DIES (Test + Drag&Drop) ======================
+(function renderMesosDies(){
+  const key='mesos';
+  const sec = document.createElement('section'); sec.id='sec-mesos'; sec.className='card'; sec.style.display='none';
+  sec.innerHTML = `
+    <h2 style="margin:6px 0 8px">5) MESOS & DIES — Test + Drag & Drop</h2>
+    <p class="section-note">Català + Deutsch · Respon les preguntes i ordena seqüències. Prem <strong>Corregir apartat</strong>.</p>
+
+    <div id=\"mesos-test\"></div>
+
+    <div class=\"set\">
+      <div class=\"ex-title\">Ordena dies — Wochentage ordnen (parcials)</div>
+      <div id=\"mesos-drag-days\"></div>
+    </div>
+
+    <div class=\"set\">
+      <div class=\"ex-title\">Ordena mesos — Monate ordnen (parcials)</div>
+      <div id=\"mesos-drag-months\"></div>
+    </div>
+
+    <div class=\"actions\">
+      <button onclick=\"checkMesos()\">Corregir apartat</button>
+      <button class=\"secondary\" onclick=\"resetMesos()\">Reiniciar apartat</button>
+      <div class=\"score\" id=\"score-mesos\">Encerts: 0/20</div>
+    </div>
+  `;
+  sectionsRoot.appendChild(sec);
+
+  // Render TEST (10) — sense pistes
+  const testRoot = sec.querySelector('#mesos-test');
+  mesesDias.test.forEach((item,i)=>{
+    const qWrap = document.createElement('div'); qWrap.className='q'; qWrap.id = `mesos-test-${i}`;
+    const opts = item.options.map((opt,idx)=>{
+      const name = `mesos_test_${i}`; const id = `${name}_${idx}`;
+      return `<label for="${id}"><input type="radio" id="${id}" name="${name}" value="${opt}"> ${opt}</label>`;
+    }).join('');
+    // IMPORTANT: Sense mostrar 'item.exp' a l'enunciat
+    qWrap.innerHTML = `<div class=\"q-title\"><strong>${i+1}.</strong> ${item.q}</div>${opts}<div class=\"per-question hidden\" id=\"fb-mesos-test-${i}\"></div>`;
+    testRoot.appendChild(qWrap);
+  });
+
+  // Render DnD Days (5)
+  const daysRoot = sec.querySelector('#mesos-drag-days');
+  mesesDias.ordenarDies.forEach((seq,si)=>{
+    const correct = [...seq].sort((a,b)=> ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].indexOf(a) - ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].indexOf(b));
+    const box = document.createElement('div');
+    box.className='q'; box.id = `mesos-days-${si}`;
+    box.innerHTML = `<div class=\"q-title\"><strong>D${si+1}.</strong> Ordena aquests dies — <em>Ordne die Tage</em></div>`;
+    const ul = document.createElement('ul'); ul.className='sortable'; ul.id = `sort-days-${si}`;
+    shuffle(seq).forEach(txt=>{
+      const li = document.createElement('li'); li.setAttribute('data-val',txt); li.innerHTML = `<span class=\"handle\">☰</span><span>${txt}</span>`; ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    const fb = document.createElement('div'); fb.id = `fb-days-${si}`; fb.className='ex-fb hidden'; box.appendChild(fb);
+    daysRoot.appendChild(box);
+    ul.dataset.correct = JSON.stringify(correct);
+  });
+
+  // Render DnD Months (5)
+  const monthsRoot = sec.querySelector('#mesos-drag-months');
+  mesesDias.ordenarMesos.forEach((seq,si)=>{
+    const order = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+    const correct = [...seq].sort((a,b)=> order.indexOf(a) - order.indexOf(b));
+    const box = document.createElement('div');
+    box.className='q'; box.id = `mesos-months-${si}`;
+    box.innerHTML = `<div class=\"q-title\"><strong>M${si+1}.</strong> Ordena aquests mesos — <em>Ordne die Monate</em></div>`;
+    const ul = document.createElement('ul'); ul.className='sortable'; ul.id = `sort-months-${si}`;
+    shuffle(seq).forEach(txt=>{
+      const li = document.createElement('li'); li.setAttribute('data-val',txt); li.innerHTML = `<span class=\"handle\">☰</span><span>${txt}</span>`; ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    const fb = document.createElement('div'); fb.id = `fb-months-${si}`; fb.className='ex-fb hidden'; box.appendChild(fb);
+    monthsRoot.appendChild(box);
+    ul.dataset.correct = JSON.stringify(correct);
+  });
+})();
+
+// ====================== SORTABLE LLEUGER (compatible iPad) ======================
+function makeSortable(ul){
+  let draggingEl=null; let startY=0;
+  const items = ()=> Array.from(ul.querySelectorAll('li'));
+
+  function pointerDown(e, li){
+    e.preventDefault(); draggingEl = li; startY = e.touches? e.touches[0].clientY : e.clientY;
+    li.classList.add('dragging');
+    document.addEventListener('pointermove', pointerMove);
+    document.addEventListener('pointerup', pointerUp);
+    document.addEventListener('touchmove', pointerMove, {passive:false});
+    document.addEventListener('touchend', pointerUp);
+  }
+  function pointerMove(e){
+    if(!draggingEl) return;
+    const y = e.touches? e.touches[0].clientY : e.clientY;
+    const over = document.elementFromPoint(e.touches? e.touches[0].clientX : e.clientX, y);
+    const liOver = over? over.closest('li') : null;
+    if(liOver && liOver.parentElement===ul && liOver!==draggingEl){
+      const rect = liOver.getBoundingClientRect();
+      const before = (y - rect.top) < rect.height/2;
+      ul.insertBefore(draggingEl, before? liOver : liOver.nextSibling);
+    }
+  }
+  function pointerUp(){
+    if(!draggingEl) return;
+    draggingEl.classList.remove('dragging'); draggingEl=null;
+    document.removeEventListener('pointermove', pointerMove);
+    document.removeEventListener('pointerup', pointerUp);
+    document.removeEventListener('touchmove', pointerMove);
+    document.removeEventListener('touchend', pointerUp);
+  }
+
+  items().forEach(li=>{
+    const h = li.querySelector('.handle');
+    const start = (ev)=> pointerDown(ev, li);
+    h.addEventListener('pointerdown', start);
+    h.addEventListener('touchstart', start, {passive:false});
+  });
+}
+
+function initAllSortables(){ document.querySelectorAll('ul.sortable').forEach(ul=> makeSortable(ul)); }
+
+// ====================== CHECK MESOS ======================
+function checkMesos(){
+  let score = 0; // 20 total
+  // Check TEST (10)
+  mesesDias.test.forEach((item,i)=>{
+    const fb = document.getElementById(`fb-mesos-test-${i}`);
+    const qEl = document.getElementById(`mesos-test-${i}`);
+    const inputs = document.querySelectorAll(`input[name='mesos_test_${i}']`);
+    let user=null, label=null;
+    inputs.forEach(inp=>{ if(inp.checked){user=inp.value; label=inp.parentElement;} inp.parentElement.classList.remove('correct','incorrect'); });
+    qEl.classList.remove('correct','incorrect');
+    if(user===item.a){ score++; qEl.classList.add('correct'); if(label) label.classList.add('correct'); fb.textContent='✔ Correcte'; fb.classList.remove('hidden'); }
+    else { qEl.classList.add('incorrect'); if(label) label.classList.add('incorrect'); fb.innerHTML=`✘ Incorrecte. Resposta: <strong>${item.a}</strong>. <span style=\"color:#555\">${item.exp||''}</span>`; fb.classList.remove('hidden'); }
+  });
+
+  // Check DAYS drag (5)
+  mesesDias.ordenarDies.forEach((seq,si)=>{
+    const ul = document.getElementById(`sort-days-${si}`);
+    const correct = JSON.parse(ul.dataset.correct);
+    const vals = Array.from(ul.querySelectorAll('li')).map(li=> li.getAttribute('data-val'));
+    const fb = document.getElementById(`fb-days-${si}`);
+    if(JSON.stringify(vals)===JSON.stringify(correct)){ score++; fb.textContent='✔ Ordre correcte'; }
+    else { fb.innerHTML = `✘ Ordre incorrecte<br><small>Correcte: ${correct.join(' → ')}</small>`; }
+    fb.classList.remove('hidden');
+    const box = document.getElementById(`mesos-days-${si}`); box.classList.remove('correct','incorrect'); box.classList.add(JSON.stringify(vals)===JSON.stringify(correct)?'correct':'incorrect');
+  });
+
+  // Check MONTHS drag (5)
+  mesesDias.ordenarMesos.forEach((seq,si)=>{
+    const ul = document.getElementById(`sort-months-${si}`);
+    const correct = JSON.parse(ul.dataset.correct);
+    const vals = Array.from(ul.querySelectorAll('li')).map(li=> li.getAttribute('data-val'));
+    const fb = document.getElementById(`fb-months-${si}`);
+    if(JSON.stringify(vals)===JSON.stringify(correct)){ score++; fb.textContent='✔ Ordre correcte'; }
+    else { fb.innerHTML = `✘ Ordre incorrecte<br><small>Correcte: ${correct.join(' → ')}</small>`; }
+    fb.classList.remove('hidden');
+    const box = document.getElementById(`mesos-months-${si}`); box.classList.remove('correct','incorrect'); box.classList.add(JSON.stringify(vals)===JSON.stringify(correct)?'correct':'incorrect');
+  });
+
+  document.getElementById('score-mesos').textContent = `Encerts: ${score}/20`;
+  if(badges['mesos']) badges['mesos'].textContent = `${score}/20`;
+}
+
+function resetMesos(){
+  // reset test
+  mesesDias.test.forEach((_,i)=>{
+    const inputs = document.querySelectorAll(`input[name='mesos_test_${i}']`);
+    inputs.forEach(inp=>{ inp.checked=false; inp.parentElement.classList.remove('correct','incorrect'); });
+    const qEl = document.getElementById(`mesos-test-${i}`); qEl.classList.remove('correct','incorrect');
+    const fb = document.getElementById(`fb-mesos-test-${i}`); fb.classList.add('hidden'); fb.textContent=''; fb.innerHTML='';
+  });
+  // rebuild sortables shuffled
+  mesesDias.ordenarDies.forEach((seq,si)=>{
+    const ul = document.getElementById(`sort-days-${si}`);
+    ul.innerHTML = '';
+    shuffle(seq).forEach(txt=>{ const li=document.createElement('li'); li.setAttribute('data-val',txt); li.innerHTML=`<span class='handle'>☰</span><span>${txt}</span>`; ul.appendChild(li); });
+  });
+  mesesDias.ordenarMesos.forEach((seq,si)=>{
+    const ul = document.getElementById(`sort-months-${si}`);
+    ul.innerHTML = '';
+    shuffle(seq).forEach(txt=>{ const li=document.createElement('li'); li.setAttribute('data-val',txt); li.innerHTML=`<span class='handle'>☰</span><span>${txt}</span>`; ul.appendChild(li); });
+  });
+  initAllSortables();
+  document.getElementById('score-mesos').textContent = 'Encerts: 0/20';
+  if(badges['mesos']) badges['mesos'].textContent = '0/20';
+  // hide fb
+  mesesDias.ordenarDies.forEach((_,si)=>{ const fb=document.getElementById(`fb-days-${si}`); fb.classList.add('hidden'); fb.textContent=''; fb.innerHTML=''; const b=document.getElementById(`mesos-days-${si}`); b.classList.remove('correct','incorrect');});
+  mesesDias.ordenarMesos.forEach((_,si)=>{ const fb=document.getElementById(`fb-months-${si}`); fb.classList.add('hidden'); fb.textContent=''; fb.innerHTML=''; const b=document.getElementById(`mesos-months-${si}`); b.classList.remove('correct','incorrect');});
+}
+
+// ====================== TABS ======================
+function activateTab(key){
+  document.querySelectorAll('section.card').forEach(sec=>sec.style.display='none');
+  const el = document.getElementById('sec-'+key); if(el) el.style.display='block';
+  tabButtons.forEach(b=>b.classList.remove('active'));
+  const btn = Array.from(tabButtons).find(b=>b.dataset.tab===key); if(btn) btn.classList.add('active');
+}
+
+tabButtons.forEach(btn=> btn.addEventListener('click', ()=> activateTab(btn.dataset.tab)) );
+
+// ====================== UTILS ======================
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+
+// Init sortables when DOM painted
+window.addEventListener('load', ()=> { initAllSortables(); });
+</script>
+</body>
+</html>
